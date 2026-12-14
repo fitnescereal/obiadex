@@ -1,0 +1,16 @@
+.# Web API
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.9.0
+python-dotenv>=1.0.1
+
+# Analityka danych (KPI, Retention, CLV, Macierz BCG, prognozowanie ruchu)
+pandas>=2.2.0
+numpy>=2.1.0
+
+# Machine Learning (Association Rules: Apriori / FP-Growth, upselling)
+mlxtend>=0.23.1
+scikit-learn>=1.5.0
+
+# Generowanie danych testowych (seedowanie i testy wydajnościowe)
+Faker>=30.0.0
