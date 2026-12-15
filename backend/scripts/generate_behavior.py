@@ -3,8 +3,8 @@ Moduł losujący ukryte parametry zachowań zakupowych dla każdej restauracji:
 - liczbę zamówień z rozkładu normalnego N(700, 34),
 - losowe wagi popularności dań (rozkład log-normalny) — dzięki temu rozkład pozycji
   w Macierzy BCG wynika z przypadku, a nie jest wpisany na sztywno w słowniku menu,
-- losowe 4–7 par międzykategorialnych pod algorytm Apriori (main+starter, main+drink,
-  starter+drink; nigdy dwie pozycje z tej samej kategorii) z losową siłą 0.35–0.65.
+- losowe 4-7 par międzykategorialnych pod algorytm Apriori (main+starter, main+drink,
+  starter+drink; nigdy dwie pozycje z tej samej kategorii) z losową siłą 0.35-0.65.
 
 Moduł jest deterministyczny dla zadanego SEED (powtarzalna losowość).
 """
@@ -77,17 +77,4 @@ def generate_restaurant_behavior(
     }
 
 
-if __name__ == "__main__":
-    # Krótki test podglądowy działania modułu
-    sample_menu = [
-        ("Danie A", "main", 40.0, 15.0),
-        ("Danie B", "main", 45.0, 20.0),
-        ("Starter 1", "starter", 18.0, 5.0),
-        ("Starter 2", "starter", 16.0, 6.0),
-        ("Napój 1", "drink", 14.0, 3.0),
-        ("Napój 2", "drink", 18.0, 5.0),
-    ]
-    res = generate_restaurant_behavior(sample_menu, random.Random(42), np.random.default_rng(42))
-    print("Wylosowana liczba zamówień:", res["target_orders"])
-    print("Wylosowane wagi popularności:", res["pop_weights"])
-    print("Wylosowane pary międzykategorialne:", res["apriori_pairs"])
+

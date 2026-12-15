@@ -4,7 +4,7 @@ Skrypt seedujący bazę SQLite (backend/obiadex.db) dla projektu Obiadex.
 Generuje powtarzalny (domyślnie SEED=42) zbiór danych dla 3 restauracji w Poznaniu:
 - Burgerownia, Pizzeria, Śniadaniownia
 - Nierówna liczba zamówień per restauracja: N(700, 34) (2026-12-01 .. 2027-01-25)
-- Zamknięte: 24–25 grudnia 2026 oraz 1 stycznia 2027 (Sylwester 31.12 z wieczornym pikiem,
+- Zamknięte: 24-25 grudnia 2026 oraz 1 stycznia 2027 (Sylwester 31.12 z wieczornym pikiem,
   26.12 i 6.01 traktowane jak dni świąteczne/weekendowe)
 - Wagi popularności (BCG) i pary międzykategorialne (Apriori) losowane przez
   osobny moduł backend/scripts/generate_behavior.py
@@ -63,6 +63,7 @@ RESTAURANTS: list[dict[str, Any]] = [
         "theme_color": "#B91C1C",
         "logo_url": "/logos/bydlo-i-bula.png",
         "gender_probs": [0.58, 0.40, 0.02],  # M, F, other
+        "payment_probs": [0.54, 0.37, 0.09],  # blik, karta, gotowka
         # Przesunięty w lewo (młodsi ~25 lat), wyraźna prawostronna skośność, wyższa kurtoza
         "age_profile": {"loc": 20.5, "scale": 3.5, "skew": 0.75, "tail": 1.25},
         "menu": [
@@ -104,6 +105,7 @@ RESTAURANTS: list[dict[str, Any]] = [
         "theme_color": "#15803D",
         "logo_url": "/logos/forno-jezyce.png",
         "gender_probs": [0.50, 0.48, 0.02],
+        "payment_probs": [0.46, 0.41, 0.13],  # blik, karta, gotowka
         # Zbliżony do normalnego (~31 lat), lekka skośność, umiarkowana kurtoza
         "age_profile": {"loc": 31.0, "scale": 7.0, "skew": 0.1, "tail": 1.0},
         "menu": [
@@ -145,6 +147,7 @@ RESTAURANTS: list[dict[str, Any]] = [
         "theme_color": "#D97706",
         "logo_url": "/logos/poranek-na-wildzie.png",
         "gender_probs": [0.38, 0.60, 0.02],
+        "payment_probs": [0.38, 0.47, 0.15],  # blik, karta, gotowka
         # Przesunięty w prawo (~38 lat), ujemna skośność, niższa kurtoza (bardziej płaski)
         "age_profile": {"loc": 42.5, "scale": 11.5, "skew": -0.4, "tail": 0.68},
         "menu": [
@@ -209,7 +212,7 @@ def sample_age(rng: np.random.Generator, profile: dict[str, float]) -> int:
 
 
 def build_valid_dates(restaurant_key: str) -> tuple[list[date], list[float]]:
-    """Zwraca listę otwartych dni w okresie 1.12.2026–25.01.2027 wraz z wagami ruchu."""
+    """Zwraca listę otwartych dni w okresie 1.12.2026-25.01.2027 wraz z wagami ruchu."""
     dates: list[date] = []
     weights: list[float] = []
     cur = START_DATE
@@ -547,13 +550,18 @@ def seed_database(seed: int = DEFAULT_SEED) -> None:
                     rest["apriori_pairs"],
                 )
                 total_amount = round(sum(item["price"] * qty for item, qty in basket), 2)
+                payment_method = py_rng.choices(
+                    ["blik", "karta", "gotowka"],
+                    weights=rest["payment_probs"],
+                    k=1,
+                )[0]
 
                 o_cur = conn.execute(
                     """
-                    INSERT INTO orders (restaurant_id, customer_id, total_amount, created_at)
-                    VALUES (?, ?, ?, ?)
+                    INSERT INTO orders (restaurant_id, customer_id, total_amount, payment_method, created_at)
+                    VALUES (?, ?, ?, ?, ?)
                     """,
-                    (rest["id"], customer_id, total_amount, ts_str),
+                    (rest["id"], customer_id, total_amount, payment_method, ts_str),
                 )
                 order_id = o_cur.lastrowid
                 orders_inserted += 1
@@ -637,10 +645,15 @@ def seed_database(seed: int = DEFAULT_SEED) -> None:
     total_customers = conn.execute("SELECT COUNT(*) FROM customers").fetchone()[0]
     total_sessions = conn.execute("SELECT COUNT(*) FROM session_logs").fetchone()[0]
     total_reviews = conn.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
+    pay_rows = conn.execute(
+        "SELECT payment_method, COUNT(*) FROM orders GROUP BY payment_method ORDER BY COUNT(*) DESC"
+    ).fetchall()
     conn.close()
 
+    pay_str = ", ".join(f"{m}: {c}" for m, c in pay_rows)
     print(f"Baza wygenerowana (SEED={seed}): {DB_PATH}")
     print(f"Unikalni klienci: {total_customers} | Sesje: {total_sessions} | Opinie: {total_reviews}")
+    print(f"Metody płatności: {pay_str}")
     print(f"Zamówienia w dni zamknięte (24.12, 25.12, 01.01): {closed_check}")
     print("\nPodsumowanie per restauracja:")
     for line in stats_summary:

@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS orders (
     restaurant_id INTEGER NOT NULL,
     customer_id TEXT NOT NULL,
     total_amount REAL NOT NULL CHECK (total_amount >= 0),
+    payment_method TEXT NOT NULL CHECK (payment_method IN ('karta', 'blik', 'gotowka')),
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE CASCADE,
     FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
